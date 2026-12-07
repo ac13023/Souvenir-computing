@@ -1,0 +1,350 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Souvenir — Collect Your Memories</title>
+
+  <!-- p5.js library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #eee9df;
+      color: #514638;
+      font-family: Georgia, serif;
+    }
+
+    header {
+      padding: 22px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #d8cfc0;
+    }
+
+    header h2 {
+      margin: 0;
+      letter-spacing: 2px;
+    }
+
+    nav a {
+      color: #514638;
+      text-decoration: none;
+      margin-left: 22px;
+      font-size: 14px;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 55px auto;
+      padding: 0 20px;
+    }
+
+    .intro {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    .intro h1 {
+      font-size: 42px;
+      font-weight: normal;
+      margin-bottom: 10px;
+    }
+
+    .intro p {
+      color: #8b7d6c;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 30px;
+      align-items: start;
+    }
+
+    .controls {
+      background: #f8f5ef;
+      padding: 25px;
+      border-radius: 12px;
+    }
+
+    .controls h3 {
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      margin-top: 20px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #d6cbbb;
+      background: #fffefa;
+      color: #514638;
+      font-family: inherit;
+      border-radius: 5px;
+    }
+
+    textarea {
+      height: 100px;
+      resize: vertical;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 13px;
+      border: none;
+      background: #776752;
+      color: white;
+      cursor: pointer;
+      border-radius: 5px;
+      font-family: inherit;
+    }
+
+    button:hover {
+      background: #554838;
+    }
+
+    #canvas-container {
+      background: #e2d9cb;
+      padding: 15px;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto !important;
+      margin: auto;
+    }
+
+    .note {
+      text-align: center;
+      color: #938675;
+      font-size: 13px;
+      margin-top: 15px;
+    }
+
+    @media (max-width: 700px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .intro h1 {
+        font-size: 32px;
+      }
+
+      nav a {
+        margin-left: 8px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h2>SOUVENIR.</h2>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#create">Create</a>
+    <a href="#collection">Collection</a>
+    <a href="#community">Community</a>
+  </nav>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Keep a piece of every moment.</h1>
+    <p>Turn your memories into little souvenirs.</p>
+  </section>
+
+  <section class="workspace" id="create">
+
+    <div class="controls">
+      <h3>Create your souvenir</h3>
+
+      <label>Upload your picture</label>
+      <input type="file" id="upload" accept="image/*">
+
+      <label>Souvenir shape</label>
+      <select id="shape">
+        <option value="postcard">Postcard</option>
+        <option value="stamp">Stamp</option>
+        <option value="ticket">Ticket</option>
+      </select>
+
+      <label>Memory title</label>
+      <input id="title" type="text"
+        placeholder="A day in Paris...">
+
+      <label>Your diary</label>
+      <textarea id="diary"
+        placeholder="Write about this memory..."></textarea>
+
+      <button id="download">Save my souvenir</button>
+    </div>
+
+    <div>
+      <div id="canvas-container"></div>
+      <p class="note">Your memories, made tangible.</p>
+    </div>
+
+  </section>
+</main>
+
+<script>
+let photo = null;
+
+function setup() {
+  let canvas = createCanvas(760, 520);
+  canvas.parent("canvas-container");
+
+  document.getElementById("upload")
+    .addEventListener("change", uploadPhoto);
+
+  document.getElementById("download")
+    .addEventListener("click", function() {
+      saveCanvas("my-souvenir", "png");
+    });
+}
+
+function uploadPhoto(event) {
+  let file = event.target.files[0];
+
+  if (file && file.type.startsWith("image/")) {
+    let reader = new FileReader();
+
+    reader.onload = function(e) {
+      loadImage(e.target.result, function(loadedImage) {
+        photo = loadedImage;
+      });
+    };
+
+    reader.readAsDataURL(file);
+  }
+}
+
+function draw() {
+  background("#e2d9cb");
+
+  let x = 170;
+  let y = 45;
+  let w = 420;
+  let h = 330;
+
+  let shape = document.getElementById("shape").value;
+  let title = document.getElementById("title").value;
+  let diary = document.getElementById("diary").value;
+
+  // Paper background
+  noStroke();
+  fill("#f8f4eb");
+  rect(x - 20, y - 20, w + 40, h + 125, 8);
+
+  // Draw souvenir shape
+  let ctx = drawingContext;
+
+  ctx.save();
+  ctx.beginPath();
+
+  if (shape === "stamp") {
+    // Circular stamp
+    ctx.arc(x + w/2, y + h/2, 160, 0, TWO_PI);
+  } else if (shape === "ticket") {
+    // Ticket with rounded corners
+    ctx.roundRect(x, y, w, h, 35);
+  } else {
+    // Postcard
+    ctx.roundRect(x, y, w, h, 5);
+  }
+
+  ctx.clip();
+
+  if (photo) {
+    // Crop photo to fill the souvenir
+    let photoRatio = photo.width / photo.height;
+    let boxRatio = w / h;
+
+    let sx = 0;
+    let sy = 0;
+    let sw = photo.width;
+    let sh = photo.height;
+
+    if (photoRatio > boxRatio) {
+      sw = photo.height * boxRatio;
+      sx = (photo.width - sw) / 2;
+    } else {
+      sh = photo.width / boxRatio;
+      sy = (photo.height - sh) / 2;
+    }
+
+    image(photo, x, y, w, h, sx, sy, sw, sh);
+
+  } else {
+    fill("#d8cbbb");
+    rect(x, y, w, h);
+
+    fill("#776752");
+    textAlign(CENTER, CENTER);
+    textSize(20);
+    text("Your memory goes here", x + w/2, y + h/2);
+  }
+
+  ctx.restore();
+
+  // Souvenir border
+  noFill();
+  stroke("#776752");
+  strokeWeight(3);
+
+  if (shape === "stamp") {
+    ellipse(x + w/2, y + h/2, 320, 320);
+    drawingContext.setLineDash([5, 7]);
+    ellipse(x + w/2, y + h/2, 305, 305);
+    drawingContext.setLineDash([]);
+  } else if (shape === "ticket") {
+    rect(x, y, w, h, 35);
+  } else {
+    rect(x, y, w, h, 5);
+  }
+
+  // Text below the image
+  noStroke();
+  fill("#514638");
+  textAlign(CENTER, CENTER);
+
+  textSize(23);
+  text(title || "Untitled Memory", 380, 420);
+
+  textSize(14);
+  fill("#8b7d6c");
+
+  // Diary preview
+  text(
+    diary || "Write your story here...",
+    380, 460, 350, 65
+  );
+
+  fill("#a99b88");
+  textSize(11);
+  text("SOUVENIR COLLECTION", 380, 500);
+}
+</script>
+
+</body>
+</html>
